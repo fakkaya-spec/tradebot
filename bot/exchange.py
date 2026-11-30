@@ -1,5 +1,6 @@
 """Binance USDT-M Futures baglantisi (ccxt) + guvenlik kontrolleri."""
 import logging
+import time
 
 import ccxt
 
@@ -182,7 +183,10 @@ def fetch_exit_fill(ex, symbol: str, side: str, qty: float, since_ms: int):
     Donus: (fiyat, zaman_ms) ya da bulunamazsa (None, None).
     """
     close_side = "sell" if side == "long" else "buy"
-    trades = ex.fetch_my_trades(symbol, since=since_ms, limit=500)
+    # Binance userTrades tek sorguda en fazla 7 gunluk aralik verir; baslangic
+    # daha eskiyse kapanis dolumlari pencerenin disinda kalir.
+    week_ago_ms = int(time.time() * 1000) - 6 * 24 * 3600 * 1000
+    trades = ex.fetch_my_trades(symbol, since=max(since_ms, week_ago_ms), limit=500)
     fills = sorted((t for t in trades if t.get("side") == close_side),
                    key=lambda t: t["timestamp"], reverse=True)
     got, notional, last_ts = 0.0, 0.0, None
